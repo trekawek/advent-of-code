@@ -7,9 +7,9 @@ import (
 )
 
 type Machine struct {
-	lights  []bool
-	buttons [][]int
-	joltage []int
+	Lights  []bool
+	Buttons [][]int
+	Joltage []int
 }
 
 func Parse(str string) Machine {
@@ -18,7 +18,7 @@ func Parse(str string) Machine {
 		switch e[0] {
 		case '[':
 			for _, l := range e[1 : len(e)-1] {
-				m.lights = append(m.lights, l == '#')
+				m.Lights = append(m.Lights, l == '#')
 			}
 		case '(':
 			var indexes []int
@@ -29,27 +29,27 @@ func Parse(str string) Machine {
 				}
 				indexes = append(indexes, j)
 			}
-			m.buttons = append(m.buttons, indexes)
+			m.Buttons = append(m.Buttons, indexes)
 		case '{':
 			for _, i := range strings.Split(e[1:len(e)-1], ",") {
 				j, err := strconv.Atoi(i)
 				if err != nil {
 					panic(err)
 				}
-				m.joltage = append(m.joltage, j)
+				m.Joltage = append(m.Joltage, j)
 			}
 		}
 	}
 	return m
 }
 
-func (m *Machine) getState(presses []int) []bool {
+func (m *Machine) getLightState(presses []int) []bool {
 	var state []bool
-	for range len(m.lights) {
+	for range len(m.Lights) {
 		state = append(state, false)
 	}
 	for _, p := range presses {
-		for _, b := range m.buttons[p] {
+		for _, b := range m.Buttons[p] {
 			state[b] = !state[b]
 		}
 	}
@@ -72,7 +72,7 @@ func increase(slice []int, maxValue int) bool {
 	}
 }
 
-func generateSequences(length, maxValue int) func(yield func([]int) bool) {
+func GenerateSequences(length, maxValue int) func(yield func([]int) bool) {
 	var slice []int
 	for range length {
 		slice = append(slice, 0)
@@ -92,8 +92,8 @@ func generateSequences(length, maxValue int) func(yield func([]int) bool) {
 func solveMachine(m Machine) int {
 	l := 1
 	for {
-		for presses := range generateSequences(l, len(m.buttons)) {
-			if slices.Equal(m.getState(presses), m.lights) {
+		for presses := range GenerateSequences(l, len(m.Buttons)) {
+			if slices.Equal(m.getLightState(presses), m.Lights) {
 				return l
 			}
 		}
