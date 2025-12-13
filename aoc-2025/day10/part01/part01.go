@@ -23,6 +23,9 @@ func Parse(str string) Machine {
 		case '(':
 			var indexes []int
 			for _, i := range strings.Split(e[1:len(e)-1], ",") {
+				if i == "" {
+					continue
+				}
 				j, err := strconv.Atoi(i)
 				if err != nil {
 					panic(err)

@@ -1,41 +1,55 @@
 package part02
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/trekawek/advent-of-code/aoc-2025/day10/part01"
+	"gonum.org/v1/gonum/mat"
+	"gonum.org/v1/gonum/optimize/convex/lp"
 )
 
-func getJoltageState(m part01.Machine, presses []int) []int {
-	var state []int
-	for range len(m.Joltage) {
-		state = append(state, 0)
-	}
-	for _, p := range presses {
-		for _, b := range m.Buttons[p] {
-			state[b]++
-		}
-	}
-	return state
-}
-
 func solveMachine(m part01.Machine) int {
-	l := 1
-	for {
-		for presses := range part01.GenerateSequences(l, len(m.Buttons)) {
-			if slices.Equal(getJoltageState(m, presses), m.Joltage) {
-				return l
+	var matrix []float64
+	for i := range m.Joltage {
+		for _, b := range m.Buttons {
+			var v float64
+			if slices.Contains(b, i) {
+				v = 1
 			}
+			matrix = append(matrix, v)
 		}
-		l++
 	}
+
+	A := mat.NewDense(len(m.Joltage), len(m.Buttons), matrix)
+	fmt.Println(mat.Formatted(A))
+
+	var b []float64
+	for _, j := range m.Joltage {
+		b = append(b, float64(j))
+	}
+
+	var c []float64
+	for range len(m.Buttons) {
+		c = append(c, 1)
+	}
+
+	opt, _, err := lp.Simplex(c, A, b, 0, nil)
+	if err != nil {
+		panic(err)
+	}
+
+	return int(opt)
 }
 
 func Solve(lines []string) int {
 	var s int
-	for _, l := range lines {
+	for i, l := range lines {
+		fmt.Printf("### Machine %d ###\n", i)
 		m := part01.Parse(l)
-		s += solveMachine(m)
+		p := solveMachine(m)
+		fmt.Printf("Result: %d\n\n", p)
+		s += p
 	}
 	return s
 }
