@@ -26,10 +26,13 @@ func allResults(cmds []cmd.Cmd, maxLength int, acc int, allRes map[int]bool, len
 	if !allRes[acc] {
 		allRes[acc] = true
 	}
-	if length < maxLength {
-		for _, c := range cmds {
-			allResults(cmds, maxLength, c.Apply(acc), allRes, length+1)
-		}
+	if length == maxLength {
+		return allRes
 	}
+
+	for _, c := range cmds {
+		allResults(cmds, maxLength, c.Apply(acc), allRes, length+1)
+	}
+
 	return allRes
 }
