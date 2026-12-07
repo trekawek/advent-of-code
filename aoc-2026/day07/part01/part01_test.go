@@ -14,7 +14,7 @@ G is +0,-0 from H
 SHOVEL is between F and C
 F is at 9960,13817
 D is between E and B`
-	got := Solve(strings.Split(input, "\n"))
+	got := Solve(strings.Split(input, "\n"), "SHOVEL")
 	want := "10185,13797"
 
 	if got != want {

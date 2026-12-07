@@ -1,27 +1,151 @@
 package common
 
 import (
-	"fmt"
-	"strings"
 	"testing"
 )
 
-func TestSolve(t *testing.T) {
-	input := `A is at 10606,13707
-B is +17,-161 from A
-C is -91,+60 from D
-E is at 10379,13888
-G is +0,-0 from H
-SHOVEL is between F and C
-F is at 9960,13817
-D is between E and B`
-	m := ParseLocations(strings.Split(input, "\n"))
+func TestEvalAbs(t *testing.T) {
+	ps := map[string]Pos{}
+	l := &absLoc{"X", Pos{123, 456}}
 
-	x, y := m["SHOVEL"].GetLocation(m)
-	got := fmt.Sprintf("%d,%d", x, y)
-	want := "10185,13797"
-
+	got := l.Eval(ps)
+	want := true
 	if got != want {
-		t.Errorf("got %s, want %s", got, want)
+		t.Errorf("got %v, want %v", got, want)
+	}
+
+	got2 := ps["X"]
+	want2 := Pos{123, 456}
+	if got2 != want2 {
+		t.Errorf("got %v, want %v", got2, want2)
+	}
+
+	got = l.Eval(ps)
+	want = false
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestEvalRelY(t *testing.T) {
+	ps := map[string]Pos{}
+	ps["X"] = Pos{123, 456}
+	l := &relLoc{"Y", "X", Pos{-2, 8}}
+
+	got := l.Eval(ps)
+	want := true
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+
+	got2 := ps["Y"]
+	want2 := Pos{121, 464}
+	if got2 != want2 {
+		t.Errorf("got %v, want %v", got2, want2)
+	}
+
+	got = l.Eval(ps)
+	want = false
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestEvalRelX(t *testing.T) {
+	ps := map[string]Pos{}
+	ps["Y"] = Pos{121, 464}
+	l := &relLoc{"Y", "X", Pos{-2, 8}}
+
+	got := l.Eval(ps)
+	want := true
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+
+	got2 := ps["X"]
+	want2 := Pos{123, 456}
+	if got2 != want2 {
+		t.Errorf("got %v, want %v", got2, want2)
+	}
+
+	got = l.Eval(ps)
+	want = false
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestEvalMidZ(t *testing.T) {
+	ps := map[string]Pos{}
+	ps["X"] = Pos{123, 456}
+	ps["Y"] = Pos{121, 464}
+	l := &midLoc{"Z", "X", "Y"}
+
+	got := l.Eval(ps)
+	want := true
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+
+	got2 := ps["Z"]
+	want2 := Pos{122, 460}
+	if got2 != want2 {
+		t.Errorf("got %v, want %v", got2, want2)
+	}
+
+	got = l.Eval(ps)
+	want = false
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestEvalMidX(t *testing.T) {
+	ps := map[string]Pos{}
+	ps["Y"] = Pos{121, 464}
+	ps["Z"] = Pos{122, 460}
+	l := &midLoc{"Z", "X", "Y"}
+
+	got := l.Eval(ps)
+	want := true
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+
+	got2 := ps["X"]
+	want2 := Pos{123, 456}
+	if got2 != want2 {
+		t.Errorf("got %v, want %v", got2, want2)
+	}
+
+	got = l.Eval(ps)
+	want = false
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestEvalMidY(t *testing.T) {
+	ps := map[string]Pos{}
+	ps["X"] = Pos{123, 456}
+	ps["Z"] = Pos{122, 460}
+	l := &midLoc{"Z", "X", "Y"}
+
+	got := l.Eval(ps)
+	want := true
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+
+	got2 := ps["Y"]
+	want2 := Pos{121, 464}
+	if got2 != want2 {
+		t.Errorf("got %v, want %v", got2, want2)
+	}
+
+	got = l.Eval(ps)
+	want = false
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }
