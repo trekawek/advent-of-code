@@ -2,8 +2,13 @@ package common
 
 import (
 	"fmt"
+	"log"
+	"math"
 	"regexp"
+	"slices"
 	"strconv"
+
+	"gonum.org/v1/gonum/mat"
 )
 
 var absLocPattern = regexp.MustCompile(`([A-Z]+) is at (\d+),(\d+)`)
@@ -14,30 +19,6 @@ var midLocPattern = regexp.MustCompile(`([A-Z]+) is between ([A-Z]+) and ([A-Z]+
 
 type Pos struct {
 	X, Y int
-}
-
-func (p *Pos) Plus(q Pos) *Pos {
-	return &Pos{
-		p.X + q.X, p.Y + q.Y,
-	}
-}
-
-func (p *Pos) Minus(q Pos) *Pos {
-	return &Pos{
-		p.X - q.X, p.Y - q.Y,
-	}
-}
-
-func (p *Pos) Times(i int) *Pos {
-	return &Pos{
-		p.X * i, p.Y * i,
-	}
-}
-
-func (p *Pos) Divide(i int) *Pos {
-	return &Pos{
-		p.X / i, p.Y / i,
-	}
 }
 
 func (p *Pos) String() string {
@@ -63,59 +44,41 @@ type midLoc struct {
 	x, y string
 }
 
-type Loc interface {
-	Eval(ps map[string]Pos) bool
+type loc interface {
+	getRow() (map[string]int, Pos)
 }
 
+// X is at 123,456
 // X = pos
-func (l *absLoc) Eval(ps map[string]Pos) bool {
-	if _, ok := ps[l.x]; ok {
-		return false
-	}
-	ps[l.x] = l.pos
-	return true
+func (l *absLoc) getRow() (map[string]int, Pos) {
+	return map[string]int{
+		l.x: 1,
+	}, l.pos
 }
 
-// Y = X + offset
-// X = Y - offset
-func (l *relLoc) Eval(ps map[string]Pos) bool {
-	px, ox := ps[l.x]
-	py, oy := ps[l.y]
-	if !ox && oy {
-		ps[l.x] = *py.Minus(l.offset)
-		return true
-	}
-	if ox && !oy {
-		ps[l.y] = *px.Plus(l.offset)
-		return true
-	}
-	return false
+// Y is -2,+8 from X
+// Y = offset + X
+// Y - X = offset
+func (l *relLoc) getRow() (map[string]int, Pos) {
+	return map[string]int{
+		l.y: 1,
+		l.x: -1,
+	}, l.offset
 }
 
-// Z = (X + Y) / 2
-// 2 * Z = X + Y
-// X = 2 * Z - Y
-// Y = 2 * Z - X
-func (l *midLoc) Eval(ps map[string]Pos) bool {
-	px, ox := ps[l.x]
-	py, oy := ps[l.y]
-	pz, oz := ps[l.z]
-	if ox && oy && !oz {
-		ps[l.z] = *px.Plus(py).Divide(2)
-		return true
-	}
-	if !ox && oy && oz {
-		ps[l.x] = *pz.Times(2).Minus(py)
-		return true
-	}
-	if ox && !oy && oz {
-		ps[l.y] = *pz.Times(2).Minus(px)
-		return true
-	}
-	return false
+// Z is between X and Y
+// Z = (X+Y)/2
+// 2*Z = X+Y
+// X+Y-2*Z = 0
+func (l *midLoc) getRow() (map[string]int, Pos) {
+	return map[string]int{
+		l.x: 1,
+		l.y: 1,
+		l.z: -2,
+	}, Pos{0, 0}
 }
 
-func parseLocation(s string) Loc {
+func parseLocation(s string) loc {
 	if g := absLocPattern.FindStringSubmatch(s); g != nil {
 		x := atoi(g[2])
 		y := atoi(g[3])
@@ -132,24 +95,60 @@ func parseLocation(s string) Loc {
 	panic("Can't parse " + s)
 }
 
-func ParseLocations(lines []string) ([]Loc, map[string]Pos) {
-	var locs []Loc
+func ParseLocations(lines []string) []loc {
+	var locs []loc
 	for _, l := range lines {
 		k := parseLocation(l)
 		locs = append(locs, k)
 	}
+	return locs
+}
 
-	ps := map[string]Pos{}
-	updated := true
-	for updated {
-		updated = false
-		for _, l := range locs {
-			if l.Eval(ps) {
-				updated = true
-			}
+func Solve(locs []loc) ([]string, []Pos) {
+	var labels []string
+	for _, l := range locs {
+		vars, _ := l.getRow()
+		for v := range vars {
+			labels = append(labels, v)
 		}
 	}
-	return locs, ps
+	slices.Sort(labels)
+	labels = slices.Compact(labels)
+
+	matrix := []float64{}
+	vector1 := []float64{}
+	vector2 := []float64{}
+	for _, l := range locs {
+		row := make([]float64, len(labels))
+		vars, val := l.getRow()
+		for n, v := range vars {
+			i := slices.Index(labels, n)
+			row[i] = float64(v)
+		}
+		matrix = append(matrix, row...)
+		vector1 = append(vector1, float64(val.X))
+		vector2 = append(vector2, float64(val.Y))
+	}
+
+	a := mat.NewDense(len(locs), len(labels), matrix)
+	b1 := mat.NewVecDense(len(locs), vector1)
+	b2 := mat.NewVecDense(len(locs), vector2)
+
+	var x1, x2 mat.VecDense
+	if err := x1.SolveVec(a, b1); err != nil {
+		log.Fatalf("Failed to solve system (matrix may be singular): %v", err)
+	}
+	if err := x2.SolveVec(a, b2); err != nil {
+		log.Fatalf("Failed to solve system (matrix may be singular): %v", err)
+	}
+
+	var results []Pos
+	for i := range labels {
+		results = append(results, Pos{
+			int(math.Round(x1.AtVec(i))), int(math.Round(x2.AtVec(i))),
+		})
+	}
+	return labels, results
 }
 
 func atoi(s string) int {
