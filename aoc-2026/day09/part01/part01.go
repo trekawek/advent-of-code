@@ -21,12 +21,12 @@ type Direction int
 
 const (
 	DirUp Direction = iota
-	DirDown
 	DirLeft
 	DirRight
+	DirDown
 )
 
-func isOpen(r rune, d Direction) bool {
+func IsOpen(r rune, d Direction) bool {
 	switch d {
 	case DirUp:
 		return r == 'L' || r == 'J' || r == '|'
@@ -40,8 +40,8 @@ func isOpen(r rune, d Direction) bool {
 	return false
 }
 
-func isClosed(r rune, d Direction) bool {
-	return r != '.' && !isOpen(r, d)
+func IsClosed(r rune, d Direction) bool {
+	return r != '.' && !IsOpen(r, d)
 }
 
 func ToField(lines []string) Field {
@@ -90,48 +90,48 @@ func (f Field) Deduce() Field {
 					DirRight: f.Get(i, j+1),
 					DirDown:  f.Get(i+1, j),
 				}
-				if isOpen(s[DirUp], DirDown) {
-					if isOpen(s[DirLeft], DirRight) {
+				if IsOpen(s[DirUp], DirDown) {
+					if IsOpen(s[DirLeft], DirRight) {
 						q = 'J'
 					}
-					if isOpen(s[DirDown], DirUp) {
+					if IsOpen(s[DirDown], DirUp) {
 						q = '|'
 					}
-					if isOpen(s[DirRight], DirLeft) {
+					if IsOpen(s[DirRight], DirLeft) {
 						q = 'L'
 					}
-				} else if isClosed(s[DirUp], DirDown) {
-					if isClosed(s[DirLeft], DirRight) {
+				} else if IsClosed(s[DirUp], DirDown) {
+					if IsClosed(s[DirLeft], DirRight) {
 						q = 'F'
 					}
-					if isClosed(s[DirDown], DirUp) {
+					if IsClosed(s[DirDown], DirUp) {
 						q = '-'
 					}
-					if isClosed(s[DirRight], DirLeft) {
+					if IsClosed(s[DirRight], DirLeft) {
 						q = '7'
 					}
 				}
-				if isOpen(s[DirLeft], DirRight) {
-					if isOpen(s[DirRight], DirLeft) {
+				if IsOpen(s[DirLeft], DirRight) {
+					if IsOpen(s[DirRight], DirLeft) {
 						q = '-'
 					}
-				} else if isClosed(s[DirLeft], DirRight) {
-					if isClosed(s[DirRight], DirLeft) {
+				} else if IsClosed(s[DirLeft], DirRight) {
+					if IsClosed(s[DirRight], DirLeft) {
 						q = '|'
 					}
 				}
-				if isOpen(s[DirDown], DirUp) {
-					if isOpen(s[DirLeft], DirRight) {
+				if IsOpen(s[DirDown], DirUp) {
+					if IsOpen(s[DirLeft], DirRight) {
 						q = '7'
 					}
-					if isOpen(s[DirRight], DirLeft) {
+					if IsOpen(s[DirRight], DirLeft) {
 						q = 'F'
 					}
-				} else if isClosed(s[DirDown], DirUp) {
-					if isClosed(s[DirLeft], DirRight) {
+				} else if IsClosed(s[DirDown], DirUp) {
+					if IsClosed(s[DirLeft], DirRight) {
 						q = 'L'
 					}
-					if isClosed(s[DirRight], DirLeft) {
+					if IsClosed(s[DirRight], DirLeft) {
 						q = 'J'
 					}
 				}

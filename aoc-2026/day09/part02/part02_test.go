@@ -49,7 +49,9 @@ LJLJL----J`},
 		testname := fmt.Sprintf("test %d", i)
 		t.Run(testname, func(t *testing.T) {
 			input := part01.ToField(strings.Split(test.field, "\n"))
-			got := repair(input.Deduce()).String()
+			field := input.Deduce()
+			repair(field)
+			got := field.String()
 			want := test.want
 
 			if got != want {
