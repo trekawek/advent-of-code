@@ -86,35 +86,43 @@ func findTileFunc(f p1.Field, p func(rune) bool) [][]int {
 
 func color(f p1.Field, i, j int) bool {
 	r := f[i][j]
-	if r == '.' {
-		return false
-	}
-	if r == '*' {
-		return true
-	}
-
 	f[i][j] = '*'
+
+	var ns [][]int
 
 	switch r {
 	case 'F':
-		return color(f, i, j+1) && color(f, i+1, j)
+		ns = [][]int{{i, j + 1}, {i + 1, j}}
 
 	case '7':
-		return color(f, i, j-1) && color(f, i+1, j)
+		ns = [][]int{{i, j - 1}, {i + 1, j}}
 
 	case 'L':
-		return color(f, i-1, j) && color(f, i, j+1)
+		ns = [][]int{{i - 1, j}, {i, j + 1}}
 
 	case 'J':
-		return color(f, i-1, j) && color(f, i, j-1)
+		ns = [][]int{{i - 1, j}, {i, j - 1}}
 
 	case '|':
-		return color(f, i-1, j) && color(f, i+1, j)
+		ns = [][]int{{i - 1, j}, {i + 1, j}}
 
 	case '-':
-		return color(f, i, j-1) && color(f, i, j+1)
+		ns = [][]int{{i, j - 1}, {i, j + 1}}
 	}
-	return false
+
+	n1 := f[ns[0][0]][ns[0][1]]
+	n2 := f[ns[1][0]][ns[1][1]]
+	if n1 == '*' && n2 == '*' {
+		return true
+	}
+	if n1 == '.' || n2 == '.' {
+		return false
+	}
+	if n1 == '*' {
+		return color(f, ns[1][0], ns[1][1])
+	} else {
+		return color(f, ns[0][0], ns[0][1])
+	}
 }
 
 func hasMultipleCircuits(f p1.Field) bool {
