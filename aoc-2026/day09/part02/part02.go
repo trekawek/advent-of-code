@@ -85,12 +85,9 @@ func findTileFunc(f p1.Field, p func(rune) bool) [][]int {
 }
 
 func color(f p1.Field, i, j int) bool {
-	r := f[i][j]
-	f[i][j] = '*'
-
 	var ns [][]int
 
-	switch r {
+	switch f[i][j] {
 	case 'F':
 		ns = [][]int{{i, j + 1}, {i + 1, j}}
 
@@ -108,33 +105,28 @@ func color(f p1.Field, i, j int) bool {
 
 	case '-':
 		ns = [][]int{{i, j - 1}, {i, j + 1}}
-	}
 
-	n1 := f[ns[0][0]][ns[0][1]]
-	n2 := f[ns[1][0]][ns[1][1]]
-	if n1 == '*' && n2 == '*' {
+	case '.':
+		return false
+
+	case '*':
 		return true
 	}
-	if n1 == '.' || n2 == '.' {
-		return false
-	}
-	if n1 == '*' {
-		return color(f, ns[1][0], ns[1][1])
-	} else {
-		return color(f, ns[0][0], ns[0][1])
-	}
+
+	f[i][j] = '*'
+	return color(f, ns[1][0], ns[1][1]) && color(f, ns[0][0], ns[0][1])
 }
 
-func hasMultipleCircuits(f p1.Field) bool {
-	tiles := findTileFunc(f, func(r rune) bool { return r != '#' && r != '.' })
+func hasMultipleCircuits(field p1.Field) bool {
+	tiles := findTileFunc(field, func(r rune) bool { return r != '#' && r != '.' })
 	if tiles == nil {
 		return false
 	}
-	f = clone(f)
+	f := clone(field)
 	for _, t := range tiles {
 		i := t[0]
 		j := t[1]
-		if f[i][j] == '*' {
+		if f[i][j] == '*' || f[i][j] == '.' {
 			continue
 		}
 		if !color(f, i, j) {

@@ -8,6 +8,22 @@ import (
 	"github.com/trekawek/advent-of-code/aoc-2026/day09/part01"
 )
 
+func TestHasMultipleCircuits(t *testing.T) {
+	input := `F-7#F7
+L-....
+F..JF.
+L..7..
+F.....
+L-J#LJ`
+	f := part01.ToField(strings.Split(input, "\n"))
+	got := hasMultipleCircuits(f)
+	want := false
+
+	if got != want {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 func TestRepair(t *testing.T) {
 	var tests = []struct {
 		field string
