@@ -4,22 +4,12 @@ import (
 	c "github.com/trekawek/advent-of-code/aoc-2026/day10/common"
 )
 
-func findDist(f c.Field, robots c.PositionSet, shelters c.PositionSet, path string, visited map[string]string) {
-	vKey := robots.String()
-	prevDist, ok := visited[vKey]
-	if ok && len(path) >= len(prevDist) {
-		return
-	}
-	visited[vKey] = path
-
-	if c.Equal(robots, shelters) {
-		return
-	}
-
+func process(f c.Field, e c.PositionSet, target c.PositionSet, paths map[string]string) []c.PositionSet {
+	var queue []c.PositionSet
 	for _, d := range c.Directions {
 		v := c.DirectionMap[d]
 		var qs []c.Position
-		for _, p := range robots.Slice() {
+		for _, p := range e.Slice() {
 			q := p.Plus(v)
 			t := f.Get(q)
 			if t == '#' {
@@ -28,16 +18,54 @@ func findDist(f c.Field, robots c.PositionSet, shelters c.PositionSet, path stri
 				qs = append(qs, q)
 			}
 		}
-		movedRobots := c.NewSet(qs)
-		if len(movedRobots.Slice()) < len(qs) {
+
+		g := *c.NewSet(qs)
+		// two robots on the same position
+		if len(g.Slice()) < len(qs) {
 			continue
 		}
-		if c.Equal(*movedRobots, robots) {
+		// robots not moved at all
+		if c.Equal(e, g) {
+			continue
+		}
+		// we already know a shorter way here
+		gKey := g.String()
+		prevPath, ok := paths[gKey]
+		path := paths[e.String()] + string(d)
+		if ok && len(prevPath) < len(path) {
+			continue
+		}
+		paths[gKey] = path
+
+		// don't go any further, we're at the shelter already
+		if c.Equal(g, target) {
 			continue
 		}
 
-		findDist(f, *movedRobots, shelters, path+string(d), visited)
+		// proceed
+		queue = append(queue, g)
 	}
+	return queue
+}
+
+func findDistBfs(f c.Field, robots c.PositionSet, shelters c.PositionSet) map[string]string {
+	paths := map[string]string{}
+	paths[robots.String()] = ""
+
+	var queue []c.PositionSet
+	queue = append(queue, robots)
+
+	updated := true
+	for updated {
+		updated = false
+		if len(queue) > 0 {
+			e := queue[0]
+			queue = queue[1:]
+			queue = append(queue, process(f, e, shelters, paths)...)
+			updated = true
+		}
+	}
+	return paths
 }
 
 func getPath(f c.Field) string {
@@ -58,11 +86,9 @@ func getPath(f c.Field) string {
 	robotSet := c.NewSet(robots)
 	shelterSet := c.NewSet(shelters)
 
-	dist := map[string]string{}
-	findDist(f, *robotSet, *shelterSet, "", dist)
+	dist := findDistBfs(f, *robotSet, *shelterSet)
 
-	shelterKey := shelterSet.String()
-	result, ok := dist[shelterKey]
+	result, ok := dist[shelterSet.String()]
 	if !ok {
 		return ""
 	}
