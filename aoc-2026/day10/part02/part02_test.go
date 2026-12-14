@@ -48,7 +48,7 @@ func TestGetPath(t *testing.T) {
 			want := test.want
 
 			if got != want {
-				t.Errorf("got %d, want %d; path: %s", got, want, path)
+				t.Errorf("got %d, want %d, path: %s", got, want, path)
 			}
 		})
 	}

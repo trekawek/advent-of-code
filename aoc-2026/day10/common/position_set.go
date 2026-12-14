@@ -20,6 +20,14 @@ func NewSet(s []Position) *PositionSet {
 	return &PositionSet{s: t}
 }
 
+func (s PositionSet) Dist(t PositionSet) int {
+	var result int
+	for i := range s.s {
+		result += s.s[i].Dist(t.s[i])
+	}
+	return result
+}
+
 func SetFromString(s string) *PositionSet {
 	var ps []Position
 	for _, p := range strings.Split(s, ";") {

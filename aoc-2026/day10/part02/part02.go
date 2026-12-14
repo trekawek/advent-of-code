@@ -1,71 +1,103 @@
 package part02
 
 import (
+	"fmt"
+	"math"
+	"slices"
+
 	c "github.com/trekawek/advent-of-code/aoc-2026/day10/common"
 )
 
-func process(f c.Field, e c.PositionSet, target c.PositionSet, paths map[string]string) []c.PositionSet {
-	var queue []c.PositionSet
-	for _, d := range c.Directions {
-		v := c.DirectionMap[d]
-		var qs []c.Position
-		for _, p := range e.Slice() {
-			q := p.Plus(v)
-			t := f.Get(q)
-			if t == '#' {
-				qs = append(qs, p)
-			} else {
-				qs = append(qs, q)
+type positionWithDirection struct {
+	position  string
+	direction rune
+}
+
+func aStart(f c.Field, start c.PositionSet, goal c.PositionSet) map[string]positionWithDirection {
+	startKey := start.String()
+	goalKey := goal.String()
+
+	openSet := map[string]bool{}
+	openSet[startKey] = true
+
+	cameFrom := map[string]positionWithDirection{}
+
+	gScore := map[string]int{}
+	gScore[startKey] = 0
+
+	fScore := map[string]int{}
+	fScore[startKey] = start.Dist(goal)
+
+	for len(openSet) > 0 {
+		var currentKey string
+		minScore := math.MaxInt32
+		for key := range openSet {
+			if fScore[key] < minScore {
+				minScore = fScore[key]
+				currentKey = key
 			}
 		}
 
-		g := *c.NewSet(qs)
-		// two robots on the same position
-		if len(g.Slice()) < len(qs) {
-			continue
+		if currentKey == goalKey {
+			return cameFrom
 		}
-		// robots not moved at all
-		if c.Equal(e, g) {
-			continue
-		}
-		// we already know a shorter way here
-		gKey := g.String()
-		prevPath, ok := paths[gKey]
-		path := paths[e.String()] + string(d)
-		if ok && len(prevPath) < len(path) {
-			continue
-		}
-		paths[gKey] = path
+		delete(openSet, currentKey)
 
-		// don't go any further, we're at the shelter already
-		if c.Equal(g, target) {
-			continue
-		}
+		fmt.Println(currentKey)
 
-		// proceed
-		queue = append(queue, g)
+		current := c.SetFromString(currentKey)
+
+		for _, d := range c.Directions {
+			v := c.DirectionMap[d]
+			var qs []c.Position
+			for _, p := range current.Slice() {
+				q := p.Plus(v)
+				t := f.Get(q)
+				if t == '#' {
+					qs = append(qs, p)
+				} else {
+					qs = append(qs, q)
+				}
+			}
+
+			neighbour := *c.NewSet(qs)
+			// two robots on the same position
+			if len(neighbour.Slice()) < len(qs) {
+				continue
+			}
+			// robots not moved at all
+			if c.Equal(neighbour, *current) {
+				continue
+			}
+
+			tentativeGScore := gScore[currentKey] + len(neighbour.Slice())
+
+			neighbourKey := neighbour.String()
+			gScoreNeighbour, ok := gScore[neighbourKey]
+			if !ok || tentativeGScore < gScoreNeighbour {
+				cameFrom[neighbourKey] = positionWithDirection{current.String(), d}
+				gScore[neighbourKey] = tentativeGScore
+				fScore[neighbourKey] = tentativeGScore + (neighbour.Dist(goal))
+				openSet[neighbourKey] = true
+			}
+		}
 	}
-	return queue
+
+	return nil
 }
 
-func findDistBfs(f c.Field, robots c.PositionSet, shelters c.PositionSet) map[string]string {
-	paths := map[string]string{}
-	paths[robots.String()] = ""
-
-	var queue []c.PositionSet
-	queue = append(queue, robots)
-
-	updated := true
-	for updated {
-		updated = false
-		if len(queue) > 0 {
-			e := queue[0]
-			queue = queue[1:]
-			queue = append(queue, process(f, e, shelters, paths)...)
-			updated = true
+func reconstructPath(cameFrom map[string]positionWithDirection, current string) string {
+	var path []rune
+	for true {
+		e := cameFrom[current]
+		current = e.position
+		if current == "" {
+			break
 		}
+		path = append(path, e.direction)
 	}
-	return paths
+	slices.Reverse(path)
+	return string(path)
 }
 
 func getPath(f c.Field) string {
@@ -86,13 +118,8 @@ func getPath(f c.Field) string {
 	robotSet := c.NewSet(robots)
 	shelterSet := c.NewSet(shelters)
 
-	dist := findDistBfs(f, *robotSet, *shelterSet)
-
-	result, ok := dist[shelterSet.String()]
-	if !ok {
-		return ""
-	}
-	return result
+	cameFromMap := aStart(f, *robotSet, *shelterSet)
+	return reconstructPath(cameFromMap, shelterSet.String())
 }
 
 func Solve(lines []string) int {
