@@ -12,20 +12,12 @@ type PositionSet struct {
 }
 
 func NewSet(s []Position) *PositionSet {
-	t := slices.Clone(s)
-	slices.SortFunc(t, func(a, b Position) int {
+	set := slices.Clone(s)
+	slices.SortFunc(set, func(a, b Position) int {
 		return cmp.Or(cmp.Compare(a.j, b.j), cmp.Compare(a.i, b.i))
 	})
-	slices.Compact(t)
-	return &PositionSet{s: t}
-}
-
-func (s PositionSet) Dist(t PositionSet) int {
-	var result int
-	for i := range s.s {
-		result += s.s[i].Dist(t.s[i])
-	}
-	return result
+	slices.Compact(set)
+	return &PositionSet{s: set}
 }
 
 func SetFromString(s string) *PositionSet {
@@ -39,15 +31,27 @@ func SetFromString(s string) *PositionSet {
 }
 
 func Equal(x, y PositionSet) bool {
-	if len(x.s) != len(y.s) {
+	s1 := x.UniqueSlice()
+	s2 := y.UniqueSlice()
+
+	if len(s1) != len(s2) {
 		return false
 	}
-	for i := range x.s {
-		if x.s[i] != y.s[i] {
+	for i := range s1 {
+		if s1[i] != s2[i] {
 			return false
 		}
 	}
 	return true
+}
+
+func (s *PositionSet) UniqueSlice() []Position {
+	set := slices.Clone(s.s)
+	slices.SortFunc(set, func(a, b Position) int {
+		return cmp.Or(cmp.Compare(a.j, b.j), cmp.Compare(a.i, b.i))
+	})
+	slices.Compact(set)
+	return set
 }
 
 func (s *PositionSet) String() string {

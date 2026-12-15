@@ -6,7 +6,7 @@ import (
 	c "github.com/trekawek/advent-of-code/aoc-2026/day10/common"
 )
 
-func getPath(f c.Field, p c.Position, path []rune) (string, c.Position) {
+func getPath(f c.Field[rune], p c.Position, path []rune) (string, c.Position) {
 	if f.Get(p) == 'S' {
 		return string(path), p
 	}
@@ -41,7 +41,7 @@ func getPath(f c.Field, p c.Position, path []rune) (string, c.Position) {
 	return minPath, minTargetPos
 }
 
-func GetPaths(f c.Field) []string {
+func GetPaths(f c.Field[rune]) []string {
 	var paths []string
 	var robots []c.Position
 
@@ -56,7 +56,7 @@ func GetPaths(f c.Field) []string {
 	for _, r := range robots {
 		path, targetPos := getPath(f, r, nil)
 		if path == "" {
-			fmt.Println(f.String())
+			fmt.Println(c.String(f))
 			panic(fmt.Sprintf("Can't find path for %s", r.String()))
 		}
 		f.Set(r, '.')
@@ -66,7 +66,7 @@ func GetPaths(f c.Field) []string {
 	return paths
 }
 
-func Cost(f c.Field) int {
+func Cost(f c.Field[rune]) int {
 	sum := 0
 	for _, p := range GetPaths(f) {
 		sum += len(p)
@@ -75,7 +75,7 @@ func Cost(f c.Field) int {
 }
 
 func Solve(lines []string) int {
-	var fields []c.Field
+	var fields []c.Field[rune]
 	var s []string
 	for _, l := range lines {
 		if l == "" {

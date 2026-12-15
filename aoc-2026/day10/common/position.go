@@ -2,7 +2,6 @@ package common
 
 import (
 	"fmt"
-	"math"
 )
 
 type Position struct {
@@ -18,10 +17,6 @@ func (p Position) Plus(q Position) Position {
 		p.i + q.i,
 		p.j + q.j,
 	}
-}
-
-func (p Position) Dist(q Position) int {
-	return int(math.Abs(float64(p.i-q.i)) + math.Abs(float64(p.j-q.j)))
 }
 
 func (p Position) String() string {
