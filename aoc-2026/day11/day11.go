@@ -16,7 +16,7 @@ func main() {
 	case 1:
 		fmt.Println(part01.Solve(lines))
 	case 2:
-		fmt.Println(len(part02.Solve(lines, 2026)))
+		fmt.Println(part02.Solve(lines, 2026))
 	default:
 		panic(fmt.Errorf("invalid part number: %s", result))
 	}
